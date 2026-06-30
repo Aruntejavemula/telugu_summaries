@@ -7,26 +7,37 @@ import {
   getFavoriteBySummaryId,
   onFavoritesChanged,
 } from '../services/favoriteRepository';
-import { getCurrentUser } from '../services/authService';
+import { getCurrentUser, onAuthStateChanged } from '../services/authService';
 
 export function useFavorites() {
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(
+    getCurrentUser()?.uid ?? null,
+  );
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) {
+    const unsubAuth = onAuthStateChanged((firebaseUser) => {
+      setUserId(firebaseUser?.uid ?? null);
+    });
+    return unsubAuth;
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setFavorites([]);
       setLoading(false);
       return;
     }
 
-    const unsubscribe = onFavoritesChanged(user.uid, (favs) => {
+    setLoading(true);
+    const unsubscribe = onFavoritesChanged(userId, (favs) => {
       setFavorites(favs);
       setLoading(false);
     });
 
     return unsubscribe;
-  }, []);
+  }, [userId]);
 
   return { favorites, loading };
 }
@@ -35,18 +46,31 @@ export function useFavoriteToggle(summaryId: SummaryId) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteId, setFavoriteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(
+    getCurrentUser()?.uid ?? null,
+  );
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) return;
+    const unsubAuth = onAuthStateChanged((firebaseUser) => {
+      setUserId(firebaseUser?.uid ?? null);
+    });
+    return unsubAuth;
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setIsFavorite(false);
+      setFavoriteId(null);
+      return;
+    }
 
     async function check() {
-      const fav = await getFavoriteBySummaryId(user!.uid, summaryId);
+      const fav = await getFavoriteBySummaryId(userId!, summaryId);
       setIsFavorite(!!fav);
       setFavoriteId(fav?.id ?? null);
     }
     check();
-  }, [summaryId]);
+  }, [summaryId, userId]);
 
   const toggle = useCallback(
     async (summary: Summary) => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -38,6 +38,7 @@ function formatTime(millis: number): string {
 
 export function AudioPlayerScreen({ navigation, route }: AudioPlayerScreenProps) {
   const { summary, format, summaryId } = route.params;
+  const soundRef = useRef<Audio.Sound | null>(null);
   const [sound, setSound] = useState<Audio.Sound | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -77,6 +78,7 @@ export function AudioPlayerScreen({ navigation, route }: AudioPlayerScreenProps)
           setIsPlaying(status.isPlaying);
         });
 
+        soundRef.current = newSound;
         setSound(newSound);
         setLoading(false);
       } catch {
@@ -87,7 +89,7 @@ export function AudioPlayerScreen({ navigation, route }: AudioPlayerScreenProps)
     loadAudio();
     return () => {
       mounted = false;
-      sound?.unloadAsync();
+      soundRef.current?.unloadAsync();
     };
   }, [summaryId, format]);
 

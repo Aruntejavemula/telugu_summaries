@@ -3,7 +3,7 @@ import { View, Animated, StyleSheet, ViewStyle } from 'react-native';
 import { Colors } from '../../constants/colors';
 
 interface ShimmerLoaderProps {
-  width?: number | string;
+  width?: number | `${number}%` | 'auto';
   height?: number;
   borderRadius?: number;
   style?: ViewStyle;
@@ -46,7 +46,7 @@ export function ShimmerLoader({
       style={[
         styles.shimmer,
         {
-          width: width as number,
+          width,
           height,
           borderRadius,
           opacity,
