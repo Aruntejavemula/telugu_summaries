@@ -1,18 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FirebaseAuthTypes } from '@react-native-firebase/auth';
-import {
-  onAuthStateChanged,
-  signInWithGoogle,
-  signInWithApple,
-  signInAnonymously,
-  signOut as authSignOut,
-  deleteAccount as authDeleteAccount,
-  getSessionState,
-} from '../services/authService';
-import { User, SessionState } from '../models/types';
+import { SessionState } from '../models/types';
+import { USE_MOCK_DATA } from '../config';
+import { MOCK_USER } from '../mocks/mockData';
+
+interface MockUser {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+}
 
 interface AuthState {
-  user: FirebaseAuthTypes.User | null;
+  user: MockUser | null;
   sessionState: SessionState;
   loading: boolean;
   error: string | null;
@@ -20,27 +19,52 @@ interface AuthState {
 
 export function useAuth() {
   const [state, setState] = useState<AuthState>({
-    user: null,
-    sessionState: 'signedOut',
-    loading: true,
+    user: USE_MOCK_DATA ? MOCK_USER : null,
+    sessionState: USE_MOCK_DATA ? 'signedIn' : 'signedOut',
+    loading: !USE_MOCK_DATA,
     error: null,
   });
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged((user) => {
-      setState({
-        user,
-        sessionState: getSessionState(user),
-        loading: false,
-        error: null,
-      });
-    });
-    return unsubscribe;
+    if (USE_MOCK_DATA) return;
+
+    let unsubscribe: (() => void) | undefined;
+
+    async function init() {
+      try {
+        const { onAuthStateChanged, getSessionState } = await import(
+          '../services/authService'
+        );
+        unsubscribe = onAuthStateChanged((user: MockUser | null) => {
+          setState({
+            user,
+            sessionState: getSessionState(user),
+            loading: false,
+            error: null,
+          });
+        });
+      } catch {
+        setState((prev) => ({ ...prev, loading: false }));
+      }
+    }
+    init();
+
+    return () => unsubscribe?.();
   }, []);
 
   const handleSignInWithGoogle = useCallback(async () => {
+    if (USE_MOCK_DATA) {
+      setState({
+        user: MOCK_USER,
+        sessionState: 'signedIn',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
+      const { signInWithGoogle } = await import('../services/authService');
       await signInWithGoogle();
     } catch (err) {
       setState((prev) => ({
@@ -52,8 +76,18 @@ export function useAuth() {
   }, []);
 
   const handleSignInWithApple = useCallback(async () => {
+    if (USE_MOCK_DATA) {
+      setState({
+        user: MOCK_USER,
+        sessionState: 'signedIn',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
+      const { signInWithApple } = await import('../services/authService');
       await signInWithApple();
     } catch (err) {
       setState((prev) => ({
@@ -65,8 +99,18 @@ export function useAuth() {
   }, []);
 
   const handleSignInAnonymously = useCallback(async () => {
+    if (USE_MOCK_DATA) {
+      setState({
+        user: { ...MOCK_USER, displayName: 'Anonymous', email: null },
+        sessionState: 'anonymous',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
+      const { signInAnonymously } = await import('../services/authService');
       await signInAnonymously();
     } catch (err) {
       setState((prev) => ({
@@ -78,8 +122,18 @@ export function useAuth() {
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    if (USE_MOCK_DATA) {
+      setState({
+        user: null,
+        sessionState: 'signedOut',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     try {
-      await authSignOut();
+      const { signOut } = await import('../services/authService');
+      await signOut();
     } catch (err) {
       setState((prev) => ({
         ...prev,
@@ -89,9 +143,19 @@ export function useAuth() {
   }, []);
 
   const handleDeleteAccount = useCallback(async () => {
+    if (USE_MOCK_DATA) {
+      setState({
+        user: null,
+        sessionState: 'signedOut',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
-      await authDeleteAccount();
+      const { deleteAccount } = await import('../services/authService');
+      await deleteAccount();
     } catch (err) {
       setState((prev) => ({
         ...prev,

@@ -12,7 +12,7 @@ import { RouteProp } from '@react-navigation/native';
 import { Colors } from '../../constants/colors';
 import { LoadingView } from '../../components/common/LoadingView';
 import { useSummaryDetails } from '../../hooks/useSummaries';
-import storage from '@react-native-firebase/storage';
+import { USE_MOCK_DATA } from '../../config';
 
 type ReadSummaryScreenProps = {
   navigation: NativeStackNavigationProp<Record<string, object>>;
@@ -29,12 +29,17 @@ export function ReadSummaryScreen({ navigation, route }: ReadSummaryScreenProps)
   useEffect(() => {
     async function loadContent() {
       try {
-        const url = await storage()
-          .ref(`summaries/${summaryId}.txt`)
-          .getDownloadURL();
-        const response = await fetch(url);
-        const text = await response.text();
-        setContent(text);
+        if (USE_MOCK_DATA) {
+          setContent(summary?.synopsis ?? 'Content not available');
+        } else {
+          const storage = (await import('@react-native-firebase/storage')).default;
+          const url = await storage()
+            .ref(`summaries/${summaryId}.txt`)
+            .getDownloadURL();
+          const response = await fetch(url);
+          const text = await response.text();
+          setContent(text);
+        }
       } catch {
         setContent(summary?.synopsis ?? 'Content not available');
       } finally {

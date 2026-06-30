@@ -1,4 +1,3 @@
-import { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 
 export type SummaryId = string;
 export type CategoryId = string;
@@ -39,8 +38,8 @@ export interface User {
   email: string;
   photoUrl?: string;
   isAnonymous: boolean;
-  createdAt?: FirebaseFirestoreTypes.Timestamp;
-  subscribedAt?: FirebaseFirestoreTypes.Timestamp;
+  createdAt?: { seconds: number; nanoseconds: number };
+  subscribedAt?: { seconds: number; nanoseconds: number };
 }
 
 export interface AIPrompt {

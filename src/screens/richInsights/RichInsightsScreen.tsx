@@ -15,8 +15,9 @@ import { RouteProp } from '@react-navigation/native';
 import { Colors } from '../../constants/colors';
 import { LoadingView } from '../../components/common/LoadingView';
 import { ErrorView } from '../../components/common/ErrorView';
-import { getRichInsights } from '../../services/richInsightsRepository';
 import { InsightItem } from '../../models/types';
+import { USE_MOCK_DATA } from '../../config';
+import { MOCK_INSIGHTS } from '../../mocks/mockData';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -38,8 +39,13 @@ export function RichInsightsScreen({ navigation, route }: RichInsightsScreenProp
   useEffect(() => {
     async function load() {
       try {
-        const result = await getRichInsights(summaryId);
-        setInsights(result);
+        if (USE_MOCK_DATA) {
+          setInsights(MOCK_INSIGHTS);
+        } else {
+          const { getRichInsights } = await import('../../services/richInsightsRepository');
+          const result = await getRichInsights(summaryId);
+          setInsights(result);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load insights');
       } finally {

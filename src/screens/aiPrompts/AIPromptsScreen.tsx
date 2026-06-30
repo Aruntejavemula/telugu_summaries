@@ -15,8 +15,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { Colors, Gradients } from '../../constants/colors';
 import { LoadingView } from '../../components/common/LoadingView';
-import { getAIPrompts } from '../../services/aiPromptsRepository';
 import { AIPrompt } from '../../models/types';
+import { USE_MOCK_DATA } from '../../config';
+import { MOCK_AI_PROMPTS } from '../../mocks/mockData';
 
 type AIPromptsScreenProps = {
   navigation: NativeStackNavigationProp<Record<string, object>>;
@@ -34,8 +35,13 @@ export function AIPromptsScreen({ navigation, route }: AIPromptsScreenProps) {
   useEffect(() => {
     async function load() {
       try {
-        const result = await getAIPrompts();
-        setPrompts(result);
+        if (USE_MOCK_DATA) {
+          setPrompts(MOCK_AI_PROMPTS);
+        } else {
+          const { getAIPrompts } = await import('../../services/aiPromptsRepository');
+          const result = await getAIPrompts();
+          setPrompts(result);
+        }
       } catch {
         // silently fail
       } finally {

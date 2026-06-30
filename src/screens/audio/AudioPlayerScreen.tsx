@@ -13,7 +13,7 @@ import Slider from '@react-native-community/slider';
 import { Audio } from 'expo-av';
 import { Colors } from '../../constants/colors';
 import { Summary } from '../../models/types';
-import storage from '@react-native-firebase/storage';
+import { USE_MOCK_DATA } from '../../config';
 
 type AudioPlayerScreenProps = {
   navigation: NativeStackNavigationProp<Record<string, object>>;
@@ -57,9 +57,15 @@ export function AudioPlayerScreen({ navigation, route }: AudioPlayerScreenProps)
         });
 
         const folder = format === 'podcast' ? 'podcasts' : 'audiobooks';
-        const url = await storage()
-          .ref(`${folder}/${summaryId}.mp3`)
-          .getDownloadURL();
+        let url: string;
+        if (USE_MOCK_DATA) {
+          url = `https://example.com/${folder}/${summaryId}.mp3`;
+        } else {
+          const storage = (await import('@react-native-firebase/storage')).default;
+          url = await storage()
+            .ref(`${folder}/${summaryId}.mp3`)
+            .getDownloadURL();
+        }
 
         const { sound: newSound } = await Audio.Sound.createAsync(
           { uri: url },

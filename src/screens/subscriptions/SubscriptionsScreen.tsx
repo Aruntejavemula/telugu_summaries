@@ -10,20 +10,34 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Colors, Gradients } from '../../constants/colors';
-import Purchases, { PurchasesPackage } from 'react-native-purchases';
+import { USE_MOCK_DATA } from '../../config';
+
+interface PackageInfo {
+  identifier: string;
+  product: { title: string; priceString: string };
+}
 
 type SubscriptionsScreenProps = {
   navigation: NativeStackNavigationProp<Record<string, undefined>>;
 };
 
 export function SubscriptionsScreen({ navigation }: SubscriptionsScreenProps) {
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [packages, setPackages] = useState<PackageInfo[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadOfferings() {
+      if (USE_MOCK_DATA) {
+        setPackages([
+          { identifier: 'monthly', product: { title: 'Monthly', priceString: '$4.99/mo' } },
+          { identifier: 'yearly', product: { title: 'Yearly', priceString: '$29.99/yr' } },
+        ]);
+        setLoading(false);
+        return;
+      }
       try {
+        const Purchases = (await import('react-native-purchases')).default;
         const offerings = await Purchases.getOfferings();
         const available = offerings.current?.availablePackages ?? [];
         setPackages(available);
@@ -37,14 +51,19 @@ export function SubscriptionsScreen({ navigation }: SubscriptionsScreenProps) {
   }, []);
 
   const handlePurchase = async () => {
+    if (USE_MOCK_DATA) {
+      Alert.alert('Demo Mode', 'Subscription purchases are disabled in demo mode.');
+      return;
+    }
     if (packages.length === 0) return;
     try {
+      const Purchases = (await import('react-native-purchases')).default;
       const selected = packages[selectedIndex];
       await Purchases.purchasePackage(selected);
       Alert.alert('Success', 'Subscription activated!');
       navigation.goBack();
     } catch (err) {
-      if ((err as any)?.userCancelled) return;
+      if ((err as Record<string, boolean>)?.userCancelled) return;
       Alert.alert('Error', 'Purchase failed. Please try again.');
     }
   };
@@ -146,7 +165,12 @@ export function SubscriptionsScreen({ navigation }: SubscriptionsScreenProps) {
 
         <TouchableOpacity
           onPress={async () => {
+            if (USE_MOCK_DATA) {
+              Alert.alert('Demo Mode', 'Restore is disabled in demo mode.');
+              return;
+            }
             try {
+              const Purchases = (await import('react-native-purchases')).default;
               await Purchases.restorePurchases();
               Alert.alert('Restored', 'Purchases restored successfully');
             } catch {
